@@ -1,7 +1,6 @@
 import os
 import time
-import requests
-import tarfile
+from pathlib import Path
 import numpy as np
 import argparse
 
@@ -266,10 +265,10 @@ class GAT(nn.Module):
 
 def load_cora(path='./cora', device='cpu'):
     """
-    Loads the Cora dataset. The dataset is downloaded from https://linqs-data.soe.ucsc.edu/public/lbc/cora.tgz.
+    Loads the Cora dataset from its local data files.
 
     """
-    # 加载 Cora 数据集，下载地址见上方链接。
+    # 从本地数据文件加载 Cora 数据集。
 
     # Set the paths to the data files
     # 设置数据文件路径。
@@ -415,21 +414,27 @@ if __name__ == '__main__':
 
     # Load the dataset
     # 加载数据集。
-    cora_url = 'https://linqs-data.soe.ucsc.edu/public/lbc/cora.tgz'
-    path = './cora'
-
-    if os.path.isfile(os.path.join(path, 'cora.content')) and os.path.isfile(os.path.join(path, 'cora.cites')):
-        print('Dataset already downloaded...')
-    else:
-        print('Downloading dataset...')
-        with requests.get(cora_url, stream=True) as tgz_file:
-            with tarfile.open(fileobj=tgz_file.raw, mode='r:gz') as tgz_object:
-                tgz_object.extractall()
+    # Use the original Cora files mirrored by PyGCN.
+    # 使用 PyGCN 镜像中的原始 Cora 数据文件。
+    cora_url = (
+        'https://raw.githubusercontent.com/tkipf/pygcn/'
+        '1600b5b748b3976413d1e307540ccc62605b4d6d/data/cora'
+    )
+    cora_dir = Path('cora')
+    cora_dir.mkdir(exist_ok=True)
+    for filename, sha256 in (
+        ('cora.content', 'b8ebed0fd45e53995abafd1b70cf6a9fcc8f86abc5826d69b97fe6ca46e9c8ee'),
+        ('cora.cites', 'ec1a372391b7f0f60a6aff0084e8abd8f19f0faa7e1f2441a41c492042d5945e'),
+    ):
+        destination = cora_dir / filename
+        if not destination.is_file():
+            print(f'Downloading {filename}...')
+            torch.hub.download_url_to_file(f'{cora_url}/{filename}', destination, hash_prefix=sha256)
 
     print('Loading dataset...')
     # Load the dataset
     # 加载数据集。
-    features, labels, adj_mat = load_cora(device=device)
+    features, labels, adj_mat = load_cora(path=cora_dir, device=device)
     # Split the dataset into training, validation, and test sets
     # 将数据集划分为训练集、验证集和测试集。
     idx = torch.randperm(len(labels)).to(device)
