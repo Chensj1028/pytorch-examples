@@ -64,10 +64,6 @@ This repository provides a clean and short implementation of the official GAT mo
 
   PyTorch 2.0 或更高版本
 
-- Requests 2.31 or higher
-
-  Requests 2.31 或更高版本
-
 - NumPy 1.24 or higher
 
   NumPy 1.24 或更高版本

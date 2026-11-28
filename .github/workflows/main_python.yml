@@ -15,6 +15,8 @@ jobs:
   test:
 
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
     - uses: actions/checkout@v4
@@ -30,11 +32,25 @@ jobs:
         PIP_INSTAL_ARGS: '--pre -f https://download.pytorch.org/whl/nightly/cpu/torch_nightly.html'
       run: |
         ./run_python_examples.sh
-    - name: Open issue on failure
-      if: ${{ failure() && github.event_name  == 'schedule' }}
-      uses: rishabhgupta/git-action-issue@v2
-      with:
-        token: ${{ secrets.GITHUB_TOKEN }}
-        title: Daily CI failed
-        body:  Commit ${{ github.sha }} daily scheduled [CI run](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) failed, please check why
-        assignees: ''
+
+  report-failure:
+    needs: test
+    if: ${{ failure() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Report scheduled test failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          issues_enabled=$(gh api "repos/$GH_REPO" --jq '.has_issues')
+          if [[ "$issues_enabled" == true ]]; then
+            gh issue create --title "Daily CI failed" \
+              --body "Scheduled [CI run]($run_url) failed at commit $GITHUB_SHA. See the test job logs."
+          else
+            printf 'Scheduled [CI run](%s) failed at commit `%s`. See the test job logs.\n' \
+              "$run_url" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          fi

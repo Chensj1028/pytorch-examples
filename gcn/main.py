@@ -1,7 +1,6 @@
 import os
 import time
-import requests
-import tarfile
+from pathlib import Path
 import numpy as np
 import argparse
 
@@ -294,14 +293,25 @@ if __name__ == '__main__':
 
     print(f'Using {device} device')
 
-    cora_url = 'https://linqs-data.soe.ucsc.edu/public/lbc/cora.tgz'
-    print('Downloading dataset...')
-    with requests.get(cora_url, stream=True) as tgz_file:
-        with tarfile.open(fileobj=tgz_file.raw, mode='r:gz') as tgz_object:
-            tgz_object.extractall()
+    # Use the original Cora files mirrored by PyGCN.
+    # 使用 PyGCN 镜像中的原始 Cora 数据文件。
+    cora_url = (
+        'https://raw.githubusercontent.com/tkipf/pygcn/'
+        '1600b5b748b3976413d1e307540ccc62605b4d6d/data/cora'
+    )
+    cora_dir = Path('cora')
+    cora_dir.mkdir(exist_ok=True)
+    for filename, sha256 in (
+        ('cora.content', 'b8ebed0fd45e53995abafd1b70cf6a9fcc8f86abc5826d69b97fe6ca46e9c8ee'),
+        ('cora.cites', 'ec1a372391b7f0f60a6aff0084e8abd8f19f0faa7e1f2441a41c492042d5945e'),
+    ):
+        destination = cora_dir / filename
+        if not destination.is_file():
+            print(f'Downloading {filename}...')
+            torch.hub.download_url_to_file(f'{cora_url}/{filename}', destination, hash_prefix=sha256)
 
     print('Loading dataset...')
-    features, labels, adj_mat = load_cora(device=device)
+    features, labels, adj_mat = load_cora(path=cora_dir, device=device)
     idx = torch.randperm(len(labels)).to(device)
     idx_test, idx_val, idx_train = idx[:1000], idx[1000:1500], idx[1500:]
 
