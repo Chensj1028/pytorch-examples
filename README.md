@@ -124,6 +124,11 @@ If you'd like to contribute your own example or fix a bug please make sure to ta
 
 ## Getting started
 
+Start with the [December learning plan](./docs/learning-plan.md) for the short MNIST run and the four project notebooks.
+
+从 [12 月学习计划](./docs/learning-plan.md) 进入精简版 MNIST 和四份项目练习 Notebook。
+
+
 初学者从这里开始
 
 
